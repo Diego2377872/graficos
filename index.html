@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <title>Producción de Trigo en Paraguay • 2011-2020</title>
+  <script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background: linear-gradient(145deg, #f0f4f8 0%, #d9e2ec 100%);
+      margin: 0;
+      padding: 40px 20px;
+      color: #1e293b;
+    }
+    #chart {
+      max-width: 1400px;
+      height: 860px;
+      margin: 0 auto;
+      background: #ffffff;
+      border-radius: 25px;
+      padding: 50px;
+      box-shadow: 0 25px 50px rgba(0,0,0,0.08);
+      margin-top: 60px; /* espacio para el copyright */
+    }
+    .plotly .modebar-btn {
+      background: #f1f5f9 !important;
+      border-radius: 6px !important;
+      border: none !important;
+    }
+    /* Copyright fijo superior */
+    #copyright {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      background: #1e293b;
+      color: #f1f5f9;
+      text-align: center;
+      font-family: 'Inter', sans-serif;
+      font-size: 14px;
+      padding: 8px 0;
+      z-index: 9999;
+    }
+    /* Fuente fija inferior izquierda */
+    #fuente {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      background: rgba(30,41,59,0.9);
+      color: #f1f5f9;
+      font-family: 'Inter', sans-serif;
+      font-size: 13px;
+      padding: 6px 12px;
+      z-index: 9999;
+      border-top-right-radius: 8px;
+    }
+  </style>
+</head>
+<body>
+
+<!-- Copyright fijo superior -->
+<div id="copyright">
+  © Elaborado por Diego Rodriguez - Tesis de Maestria en Sistemas de Información Geográfica y Teledetección</div>
+
+<!-- Fuente fija inferior izquierda -->
+<div id="fuente">
+  Fuente: Camara Paraguaya de Cereales y Oleaginosas (CAPECO, 2020)
+</div>
+
+<div id="chart"></div>
+
+<script>
+const years = [2011,2012,2013,2014,2015,2016,2017,2018,2019,2020];
+const area  = [508, 499, 560, 631, 519, 493, 428, 485, 430, 400];
+const prod  = [1300,1500, 700,1500,1300,1200, 600,1300, 900,1000];
+
+// Anotaciones por año
+const annotationsData = [
+  { x: 2013, y: 780,  text: "Heladas importantes",   color: "#3b82f6" },
+  { x: 2017, y: 680,  text: "Heladas severas",       color: "#dc2626" },
+  { x: 2019, y: 960,  text: "Heladas moderadas",     color: "#f59e0b" },
+  { x: 2020, y: 1080, text: "Heladas",   color: "#16a34a" }
+];
+
+// Fondos de heladas
+const shapesData = [
+  { x0: 2012.6, x1: 2013.4, color: '#dbeafe' },
+  { x0: 2016.6, x1: 2017.4, color: '#fee2e2' },
+  { x0: 2018.6, x1: 2019.4, color: '#fef3c7' }
+];
+
+// Trazo principal
+const traceArea = {
+  x: years, y: area, type: 'bar', name: 'Área sembrada (mil ha)',
+  marker: { color: '#fbbf24', line: {color: '#b45309', width: 1.5} },
+  text: area.map(v => v + ' mil ha'),
+  textposition: 'outside',
+  textfont: { size: 12, color: '#92400e' },
+  hovertemplate: '<b>%{x}</b><br>Área: <b>%{y} mil ha</b><extra></extra>'
+};
+
+const traceProd = {
+  x: years, y: prod, type: 'scatter', mode: 'lines+markers', name: 'Producción (mil ton)',
+  line: { color: '#16a34a', width: 4.5, shape: 'spline' },
+  marker: { size: 12, color: '#22c55e', line: {width: 2.5, color: '#14532d'} },
+  text: prod.map(v => v + ' mil ton'),
+  textposition: 'top center',
+  textfont: { size: 12, color: '#14532d' },
+  hovertemplate: '<b>%{x}</b><br>Producción: <b>%{y} mil ton</b><extra></extra>',
+  yaxis: 'y2'
+};
+
+// Crear frames por año para animación
+const frames = years.map((year, i) => {
+  const frameAnnotations = annotationsData
+    .filter(a => a.x <= year)
+    .map(a => ({
+      x: a.x, y: a.y, xref: 'x', yref: 'y2',
+      text: `❄️ <b>${a.text}</b>`,
+      showarrow: true,
+      arrowhead: 3,
+      ax: a.x === 2017 ? -60 : (a.x === 2013 ? 60 : 0),
+      ay: -80,
+      font: { size: 14, color: a.color, family: 'Inter', weight: 600 },
+      bgcolor: "rgba(255,255,255,0.98)",
+      bordercolor: a.color,
+      borderwidth: 2,
+      borderpad: 8
+    }));
+
+  const frameShapes = shapesData
+    .filter(s => ((s.x0 + s.x1)/2) <= year)
+    .map(s => ({
+      type: 'rect', xref: 'x', yref: 'paper',
+      x0: s.x0, x1: s.x1, y0: 0, y1: 1,
+      fillcolor: s.color, opacity: 0.25, line: {width: 0}
+    }));
+
+  return {
+    name: year.toString(),
+    data: [
+      { x: years.slice(0,i+1), y: area.slice(0,i+1), text: area.slice(0,i+1).map(v=>v+' mil ha') },
+      { x: years.slice(0,i+1), y: prod.slice(0,i+1), text: prod.slice(0,i+1).map(v=>v+' mil ton') }
+    ],
+    layout: { annotations: frameAnnotations, shapes: frameShapes }
+  };
+});
+
+const layout = {
+  title: {
+    text: "🌾 Producción triguera a travéz de una decada<br><span style='font-size:19px;font-weight:500;color:#475569;'>2011 – 2020</span>",
+    xanchor: 'center', x: 0.5,
+    font: { size: 30, family: 'Inter', color: '#1e293b' }
+  },
+  xaxis: { title: 'Años', tickvals: years, gridcolor: '#e2e8f0', zeroline: false },
+  yaxis: { title: 'Área sembrada (mil ha)', gridcolor: '#e2e8f0' },
+  yaxis2: { title: 'Producción (mil ton)', overlaying: 'y', side: 'right', showgrid: false },
+  legend: { orientation: 'h', y: 1.12, x: 0.5, xanchor: 'center', font: {size: 13} },
+  hovermode: 'x unified',
+  plot_bgcolor: 'white',
+  paper_bgcolor: 'white',
+  margin: { t: 140, l: 90, r: 90, b: 110 },
+  updatemenus: [{
+    type: "buttons", direction: "left", x: 0.01, y: 1.15,
+    font: { color: "#1e293b", size: 13 },
+    buttons: [
+      { method: "animate", args: [null, {frame: {duration: 800, redraw: true}, fromcurrent: true, transition: {duration: 400}}], label: "Reproducir" },
+      { method: "animate", args: [[null], {mode: "immediate"}], label: "Pausar" }
+    ]
+  }],
+  sliders: [{
+    active: years.length-1,
+    currentvalue: { prefix: "Año: ", font: {size: 18, color: '#1e293b'} },
+    pad: { t: 70 },
+    steps: years.map(y => ({ label: y.toString(), method: "animate", args: [[y], {mode: "immediate"}]}))
+  }],
+  annotations: [],
+  shapes: []
+};
+
+Plotly.newPlot('chart', [traceArea, traceProd], layout, {
+  responsive: true,
+  displaylogo: false,
+  modeBarButtonsToRemove: ['select2d','lasso2d','autoScale2d']
+}).then(gd => Plotly.addFrames(gd, frames));
+</script>
+</body>
+</html>
